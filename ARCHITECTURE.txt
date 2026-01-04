@@ -1,0 +1,313 @@
+# System Architecture Diagram
+
+## Component 4: Automated Civil Compliance Auditor
+### AI-Powered Legal Document Analyzer for Sri Lankan Civil Litigation
+
+```
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                         USER INTERFACE LAYER                          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                                    │
+                                    ▼
+        ┌───────────────────────────────────────────────────┐
+        │         WEB INTERFACE (Flask + HTML)              │
+        │  • Drag & Drop Upload                             │
+        │  • Real-time Progress Indicators                  │
+        │  • Visual Result Dashboard                        │
+        │  • Report Download (JSON/HTML)                    │
+        └───────────────┬───────────────────────────────────┘
+                        │
+                        ▼
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                      DOCUMENT PROCESSING LAYER                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────────┐
+        │     DOCUMENT EXTRACTOR (document_extractor.py)    │
+        │                                                   │
+        │  Input: PDF, PNG, JPG, JPEG, TIFF, BMP          │
+        │                                                   │
+        │  ┌─────────────┐         ┌─────────────┐        │
+        │  │ PDF Parser  │         │ OCR Engine  │        │
+        │  │ • pdfplumber│         │ • Tesseract │        │
+        │  │ • PyPDF2    │         │ • pytesseract│       │
+        │  └─────────────┘         └─────────────┘        │
+        │                                                   │
+        │  Output: Extracted Text                          │
+        └───────────────┬───────────────────────────────────┘
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────────┐
+        │      CLAUSE EXTRACTOR (clause_extractor.py)       │
+        │                                                   │
+        │  Methods:                                         │
+        │  ┌──────────────────┐  ┌──────────────────┐     │
+        │  │ Numbering Pattern│  │ Semantic Segment │     │
+        │  │ • 1., 2., 3.     │  │ • Keywords       │     │
+        │  │ • 1.1, 1.2       │  │ • Headers        │     │
+        │  │ • (a), (b), (c)  │  │ • Context        │     │
+        │  └──────────────────┘  └──────────────────┘     │
+        │                                                   │
+        │  Output: [Clause 1, Clause 2, ..., Clause N]    │
+        └───────────────┬───────────────────────────────────┘
+                        │
+                        ▼
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                      AI/ML PROCESSING LAYER                           ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────────┐
+        │   COMPLIANCE ANALYZER (compliance_analyzer.py)    │
+        │                                                   │
+        │  ┌────────────────────────────────────────┐      │
+        │  │         Legal-BERT Model               │      │
+        │  │  (nlpaueb/legal-bert-base-uncased)    │      │
+        │  │                                        │      │
+        │  │  • 110M parameters                     │      │
+        │  │  • Fine-tuned on SL civil law          │      │
+        │  │  • Max 512 tokens                      │      │
+        │  │  • Binary classification               │      │
+        │  └────────────────────────────────────────┘      │
+        │                     │                             │
+        │                     ▼                             │
+        │  ┌────────────────────────────────────────┐      │
+        │  │    For Each Clause:                    │      │
+        │  │                                        │      │
+        │  │  1. Tokenize text                      │      │
+        │  │  2. Pass through Legal-BERT            │      │
+        │  │  3. Get softmax probabilities          │      │
+        │  │  4. Predict: legal/illegal             │      │
+        │  │  5. Calculate confidence               │      │
+        │  │  6. Map to traffic light               │      │
+        │  └────────────────────────────────────────┘      │
+        │                                                   │
+        └───────────────┬───────────────────────────────────┘
+                        │
+                        ▼
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                   CLASSIFICATION & REPORTING LAYER                    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────────┐
+        │         TRAFFIC LIGHT CLASSIFIER                  │
+        │                                                   │
+        │  ┌─────────────┐  ┌─────────────┐  ┌──────────┐ │
+        │  │  🟢 GREEN   │  │  🟡 YELLOW  │  │  🔴 RED  │ │
+        │  │             │  │             │  │          │ │
+        │  │ Legal       │  │ Ambiguous   │  │ Illegal  │ │
+        │  │ Compliant   │  │ Review      │  │ Violation│ │
+        │  │ Conf > 85%  │  │ Uncertain   │  │ Conf>75% │ │
+        │  │ Low Risk    │  │ Medium Risk │  │ High Risk│ │
+        │  └─────────────┘  └─────────────┘  └──────────┘ │
+        └───────────────┬───────────────────────────────────┘
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────────┐
+        │            REPORT GENERATOR                       │
+        │                                                   │
+        │  ┌──────────────────┐  ┌──────────────────┐     │
+        │  │   JSON Report    │  │   HTML Report    │     │
+        │  │                  │  │                  │     │
+        │  │ • Machine-       │  │ • Human-         │     │
+        │  │   readable       │  │   readable       │     │
+        │  │ • API-friendly   │  │ • Printable      │     │
+        │  │ • Structured     │  │ • Visual design  │     │
+        │  └──────────────────┘  └──────────────────┘     │
+        │                                                   │
+        │  Report Contents:                                │
+        │  • Executive Summary                             │
+        │  • Statistics (Green/Yellow/Red counts)          │
+        │  • Clause-by-clause analysis                     │
+        │  • Confidence scores                             │
+        │  • Risk assessments                              │
+        │  • Overall compliance status                     │
+        └───────────────┬───────────────────────────────────┘
+                        │
+                        ▼
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                         OUTPUT LAYER                                  ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────────┐
+        │              USER DOWNLOADS                       │
+        │                                                   │
+        │  • compliance_report.json                         │
+        │  • compliance_report.html                         │
+        │                                                   │
+        │  OR                                               │
+        │                                                   │
+        │  • View in web dashboard                          │
+        │  • Print/Save/Share                               │
+        └───────────────────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════
+
+TRAINING PIPELINE (Offline)
+
+┌─────────────────────────────────────────────────────────────────────┐
+│                      DATA PREPARATION                               │
+└─────────────────────────────────────────────────────────────────────┘
+                                │
+                                ▼
+        ┌───────────────────────────────────────────────────┐
+        │     DATA PROCESSOR (data_processor.py)            │
+        │                                                   │
+        │  Input Files:                                     │
+        │  • data legal 1.xlsx (legal clauses)             │
+        │  • data legal 2.xlsx (illegal clauses)           │
+        │  • data legal 3 merge.xlsx (merged)              │
+        │                                                   │
+        │  Operations:                                      │
+        │  1. Load Excel data                              │
+        │  2. Clean & normalize text                       │
+        │  3. Encode labels (legal=0, illegal=1)           │
+        │  4. Split train/test (80/20)                     │
+        │  5. Save processed data                          │
+        └───────────────┬───────────────────────────────────┘
+                        │
+                        ▼
+        ┌───────────────────────────────────────────────────┐
+        │     MODEL TRAINER (model_trainer.py)              │
+        │                                                   │
+        │  ┌────────────────────────────────────────┐      │
+        │  │  Step 1: Load Legal-BERT               │      │
+        │  │  • nlpaueb/legal-bert-base-uncased     │      │
+        │  └────────────────────────────────────────┘      │
+        │                   │                               │
+        │                   ▼                               │
+        │  ┌────────────────────────────────────────┐      │
+        │  │  Step 2: Tokenize Data                 │      │
+        │  │  • Max length: 512 tokens              │      │
+        │  │  • Padding & truncation                │      │
+        │  └────────────────────────────────────────┘      │
+        │                   │                               │
+        │                   ▼                               │
+        │  ┌────────────────────────────────────────┐      │
+        │  │  Step 3: Fine-tune Model               │      │
+        │  │  • Epochs: 5                           │      │
+        │  │  • Batch size: 8                       │      │
+        │  │  • Learning rate: 2e-5                 │      │
+        │  │  • Optimizer: AdamW                    │      │
+        │  └────────────────────────────────────────┘      │
+        │                   │                               │
+        │                   ▼                               │
+        │  ┌────────────────────────────────────────┐      │
+        │  │  Step 4: Evaluate                      │      │
+        │  │  • Accuracy                            │      │
+        │  │  • Precision / Recall                  │      │
+        │  │  • Confusion Matrix                    │      │
+        │  └────────────────────────────────────────┘      │
+        │                   │                               │
+        │                   ▼                               │
+        │  ┌────────────────────────────────────────┐      │
+        │  │  Step 5: Save Model                    │      │
+        │  │  • pytorch_model.bin                   │      │
+        │  │  • config.json                         │      │
+        │  │  • tokenizer files                     │      │
+        │  │  • model_info.json                     │      │
+        │  └────────────────────────────────────────┘      │
+        └───────────────────────────────────────────────────┘
+                                │
+                                ▼
+        ┌───────────────────────────────────────────────────┐
+        │         TRAINED MODEL READY                       │
+        │         → models/compliance_model/                │
+        └───────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════
+
+DATA FLOW DIAGRAM
+
+User → Upload PDF/Image
+  ↓
+DocumentExtractor.extract_text()
+  ↓
+Extracted Text (string)
+  ↓
+ClauseExtractor.extract_clauses(text)
+  ↓
+List of Clauses [
+  {clause_id: 1, text: "...", type: "numbered"},
+  {clause_id: 2, text: "...", type: "numbered"},
+  ...
+]
+  ↓
+ComplianceAnalyzer.analyze_document(clauses)
+  ↓
+For each clause:
+  tokenizer.encode(clause_text)
+    ↓
+  model.forward(tokens)
+    ↓
+  softmax(logits)
+    ↓
+  {
+    prediction: "legal" or "illegal",
+    confidence: 0.XX,
+    traffic_light: "green/yellow/red",
+    risk_level: "Low/Medium/High"
+  }
+  ↓
+Aggregate Results → Compliance Report
+  {
+    total_clauses: N,
+    summary: {
+      green_clauses: X,
+      yellow_clauses: Y,
+      red_clauses: Z,
+      overall_status: "..."
+    },
+    clause_analyses: [...]
+  }
+  ↓
+Save as JSON & HTML
+  ↓
+Display in Web UI + Download Links
+
+═══════════════════════════════════════════════════════════════════════════
+
+TECHNOLOGY STACK
+
+┌─────────────────────────────────────────────────────────────────────┐
+│  LAYER              │  TECHNOLOGY                                   │
+├─────────────────────┼───────────────────────────────────────────────┤
+│  Web Framework      │  Flask 3.0.0                                  │
+│  Frontend           │  HTML5, CSS3, JavaScript                      │
+│  ML Framework       │  PyTorch 2.1.0                                │
+│  NLP Library        │  Transformers 4.35.0 (Hugging Face)           │
+│  Base Model         │  Legal-BERT (nlpaueb/legal-bert-base-uncased) │
+│  Data Processing    │  Pandas 2.1.3, NumPy 1.24.3                  │
+│  ML Utilities       │  Scikit-learn 1.3.2                           │
+│  PDF Processing     │  PyPDF2 3.0.1, pdfplumber 0.10.3              │
+│  OCR Engine         │  Tesseract (pytesseract 0.3.10)              │
+│  Image Processing   │  Pillow 10.1.0                                │
+│  Data Format        │  openpyxl 3.1.2 (Excel support)               │
+└─────────────────────┴───────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════
+
+SYSTEM REQUIREMENTS
+
+Hardware:
+  • CPU: Multi-core processor (Intel i5+ or equivalent)
+  • RAM: 8GB minimum (16GB recommended for training)
+  • Storage: 5GB free space
+  • GPU: Optional (CUDA-compatible GPU speeds up training 3-5x)
+
+Software:
+  • OS: Windows 10/11, Linux, macOS
+  • Python: 3.8 or higher
+  • Tesseract OCR: For image processing
+
+═══════════════════════════════════════════════════════════════════════════
+
+Author: Chamathka
+Component: 4 - Automated Civil Compliance Auditor
+Date: January 4, 2026
+Status: ✅ Complete
+```

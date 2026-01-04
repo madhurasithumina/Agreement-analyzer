@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Civil Compliance Auditor - Sri Lankan Legal Document Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 15px;
+            margin: 10px 5px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .badge.success {
+            background-color: #27ae60;
+            color: white;
+        }
+
+        .badge.warning {
+            background-color: #f39c12;
+            color: white;
+        }
+
+        .main-content {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .upload-section {
+            border: 3px dashed #ddd;
+            border-radius: 10px;
+            padding: 50px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background-color: #f8f9fa;
+        }
+
+        .upload-section.dragover {
+            border-color: #27ae60;
+            background-color: #ecf9f2;
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .card {
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .card.green {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+        }
+
+        .card.yellow {
+            background: linear-gradient(135deg, #f39c12 0%, #f1c40f 100%);
+            color: white;
+        }
+
+        .card.red {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .card h3 {
+            font-size: 2.5em;
+            margin: 10px 0;
+        }
+
+        .card p {
+            font-size: 1.1em;
+        }
+
+        .overall-status {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .clause-item {
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 5px solid #ddd;
+            background: #f8f9fa;
+            transition: transform 0.2s;
+        }
+
+        .clause-item:hover {
+            transform: translateX(5px);
+        }
+
+        .clause-item.green {
+            border-left-color: #27ae60;
+            background: #ecf9f2;
+        }
+
+        .clause-item.yellow {
+            border-left-color: #f39c12;
+            background: #fef5e7;
+        }
+
+        .clause-item.red {
+            border-left-color: #e74c3c;
+            background: #fadbd8;
+        }
+
+        .clause-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .status-badge.green {
+            background: #27ae60;
+            color: white;
+        }
+
+        .status-badge.yellow {
+            background: #f39c12;
+            color: white;
+        }
+
+        .status-badge.red {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .download-section {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+        }
+
+        .error {
+            background: #fadbd8;
+            color: #c0392b;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        .info-section {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .info-section h3 {
+            color: #27ae60;
+            margin-bottom: 10px;
+        }
+
+        .info-section ul {
+            margin-left: 20px;
+        }
+
+        .info-section li {
+            margin: 5px 0;
+            color: #2c3e50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏛️ Civil Compliance Auditor</h1>
+            <p>AI-Powered Legal Document Analyzer for Sri Lankan Civil Litigation</p>
+            <div>
+                {% if model_available %}
+                <span class="badge success">✓ Model Ready</span>
+                {% else %}
+                <span class="badge warning">⚠ Model Not Trained</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="main-content">
+            <h2 style="color: #2c3e50; margin-bottom: 20px;">Upload Contract for Analysis</h2>
+            
+            <div class="info-section">
+                <h3>📋 Supported Contract Types</h3>
+                <ul>
+                    <li>Employment Agreements</li>
+                    <li>Rental/Lease Agreements</li>
+                    <li>Consumer Contracts</li>
+                    <li>Service Agreements</li>
+                    <li>Any civil contract governed by Sri Lankan law</li>
+                </ul>
+            </div>
+
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📄</div>
+                <h3 style="color: #2c3e50; margin-bottom: 10px;">Drag & Drop your document here</h3>
+                <p style="color: #7f8c8d; margin-bottom: 20px;">or</p>
+                <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">
+                    Browse Files
+                </button>
+                <p style="color: #95a5a6; margin-top: 15px; font-size: 0.9em;">
+                    Supported formats: PDF, PNG, JPG, JPEG (Max 16MB)
+                </p>
+            </div>
+
+            <div class="error" id="errorMsg"></div>
+
+            <div class="loading" id="loadingSection">
+                <div class="spinner"></div>
+                <h3 style="color: #667eea;">Analyzing Document...</h3>
+                <p style="color: #7f8c8d; margin-top: 10px;">
+                    Extracting text → Identifying clauses → Checking compliance
+                </p>
+            </div>
+
+            <div class="results" id="resultsSection">
+                <h2 style="color: #2c3e50; margin-bottom: 20px;">📊 Compliance Analysis Results</h2>
+                
+                <div class="overall-status" id="overallStatus"></div>
+
+                <div class="summary-cards">
+                    <div class="card green">
+                        <p>✓ Legal Clauses</p>
+                        <h3 id="greenCount">0</h3>
+                        <p id="greenPercent">0%</p>
+                    </div>
+                    <div class="card yellow">
+                        <p>⚠ Review Required</p>
+                        <h3 id="yellowCount">0</h3>
+                        <p id="yellowPercent">0%</p>
+                    </div>
+                    <div class="card red">
+                        <p>✗ Illegal Clauses</p>
+                        <h3 id="redCount">0</h3>
+                        <p id="redPercent">0%</p>
+                    </div>
+                </div>
+
+                <h3 style="color: #2c3e50; margin: 30px 0 15px 0;">Detailed Clause Analysis</h3>
+                <div id="clauseList"></div>
+
+                <div class="download-section">
+                    <h3 style="color: #2c3e50; margin-bottom: 15px;">📥 Download Full Report</h3>
+                    <button class="btn" id="downloadJsonBtn">Download JSON Report</button>
+                    <button class="btn" id="downloadHtmlBtn">Download HTML Report</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const loadingSection = document.getElementById('loadingSection');
+        const resultsSection = document.getElementById('resultsSection');
+        const errorMsg = document.getElementById('errorMsg');
+
+        // Drag and drop functionality
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileUpload();
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', handleFileUpload);
+
+        function handleFileUpload() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // Hide previous results and errors
+            resultsSection.classList.remove('active');
+            errorMsg.classList.remove('active');
+
+            // Show loading
+            loadingSection.classList.add('active');
+
+            // Create form data
+            const formData = new FormData();
+            formData.append('file', file);
+
+            // Upload and analyze
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loadingSection.classList.remove('active');
+
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    showError(data.error);
+                }
+            })
+            .catch(error => {
+                loadingSection.classList.remove('active');
+                showError('Error: ' + error.message);
+            });
+        }
+
+        function displayResults(data) {
+            const report = data.report;
+            const summary = report.summary;
+
+            // Update summary cards
+            document.getElementById('greenCount').textContent = summary.green_clauses;
+            document.getElementById('greenPercent').textContent = summary.green_percentage.toFixed(1) + '%';
+            
+            document.getElementById('yellowCount').textContent = summary.yellow_clauses;
+            document.getElementById('yellowPercent').textContent = summary.yellow_percentage.toFixed(1) + '%';
+            
+            document.getElementById('redCount').textContent = summary.red_clauses;
+            document.getElementById('redPercent').textContent = summary.red_percentage.toFixed(1) + '%';
+
+            // Update overall status
+            const statusDiv = document.getElementById('overallStatus');
+            statusDiv.textContent = summary.overall_status;
+            
+            if (summary.red_clauses > 0) {
+                statusDiv.style.background = '#fadbd8';
+                statusDiv.style.color = '#c0392b';
+            } else if (summary.yellow_clauses > report.total_clauses * 0.3) {
+                statusDiv.style.background = '#fef5e7';
+                statusDiv.style.color = '#f39c12';
+            } else {
+                statusDiv.style.background = '#ecf9f2';
+                statusDiv.style.color = '#27ae60';
+            }
+
+            // Display clauses
+            const clauseList = document.getElementById('clauseList');
+            clauseList.innerHTML = '';
+
+            report.clause_analyses.forEach(clause => {
+                const clauseDiv = document.createElement('div');
+                clauseDiv.className = `clause-item ${clause.traffic_light}`;
+                
+                const icon = {green: '✓', yellow: '⚠', red: '✗'}[clause.traffic_light];
+                
+                clauseDiv.innerHTML = `
+                    <div class="clause-header">
+                        <strong>Clause ${clause.clause_id}</strong>
+                        <span class="status-badge ${clause.traffic_light}">
+                            ${icon} ${clause.traffic_light.toUpperCase()}
+                        </span>
+                    </div>
+                    <p style="margin: 10px 0;"><strong>Text:</strong> ${clause.clause_text}</p>
+                    <p><strong>Classification:</strong> ${clause.prediction.toUpperCase()}</p>
+                    <p><strong>Confidence:</strong> ${(clause.confidence * 100).toFixed(1)}%</p>
+                    <p><strong>Risk Level:</strong> ${clause.risk_level}</p>
+                `;
+                
+                clauseList.appendChild(clauseDiv);
+            });
+
+            // Setup download buttons
+            document.getElementById('downloadJsonBtn').onclick = () => {
+                window.location.href = data.download_links.json;
+            };
+
+            document.getElementById('downloadHtmlBtn').onclick = () => {
+                window.location.href = data.download_links.html;
+            };
+
+            // Show results
+            resultsSection.classList.add('active');
+        }
+
+        function showError(message) {
+            errorMsg.textContent = '❌ ' + message;
+            errorMsg.classList.add('active');
+        }
+    </script>
+</body>
+</html>
