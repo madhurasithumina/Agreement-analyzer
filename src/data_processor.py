@@ -71,21 +71,23 @@ class DataProcessor:
             if self.df is None:
                 self.load_data()
             
-            # Detect actual column names (case-insensitive)
+            # Detect actual column names (case-insensitive and handle variations)
             text_col = None
             label_col = None
             
             for col in self.df.columns:
                 col_lower = col.lower()
+                # Check for clause/text columns
                 if 'clause' in col_lower or 'text' in col_lower:
                     text_col = col
-                if 'label' in col_lower or 'status' in col_lower or 'type' in col_lower:
+                # Check for label columns (including typo "lable")
+                if 'label' in col_lower or 'lable' in col_lower or 'status' in col_lower or 'type' in col_lower:
                     label_col = col
             
             if text_col is None or label_col is None:
-                logger.warning(f"Could not auto-detect columns. Using provided names.")
-                text_col = text_column
-                label_col = label_column
+                logger.error(f"Could not auto-detect columns. Available columns: {self.df.columns.tolist()}")
+                logger.error(f"Detected text_col: {text_col}, label_col: {label_col}")
+                raise ValueError(f"Cannot find required columns in data. Available: {self.df.columns.tolist()}")
             
             logger.info(f"Using text column: '{text_col}', label column: '{label_col}'")
             
